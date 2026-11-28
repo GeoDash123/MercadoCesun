@@ -2,9 +2,9 @@ import { Ionicons } from "@react-native-vector-icons/ionicons";
 import { router } from "expo-router";
 import { useState } from "react";
 import ProductoCard from "../../components/ProductoCard";
+import { useFavoritos } from "../../context/FavoritosContext";
 
 import {
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,16 +18,7 @@ import {
   ICONOS_CATEGORIAS,
   PRODUCTOS,
   type Categoria,
-  type Producto,
 } from "../../data/productos";
-
-function formatoPrecio(precio: number) {
-  return precio.toLocaleString("es-MX", {
-    style: "currency",
-    currency: "MXN",
-    maximumFractionDigits: 0,
-  });
-}
 
 function normalizarTexto(texto: string): string {
   return texto
@@ -41,8 +32,7 @@ function normalizarTexto(texto: string): string {
 export default function Inicio() {
   const [busqueda, setBusqueda] = useState("");
   const [categoria, setCategoria] = useState<Categoria>("Todos");
-  const [favoritos, setFavoritos] = useState<number[]>([]);
-  const [seleccionado, setSeleccionado] = useState<Producto | null>(null);
+  const { favoritos, cambiarFavorito } = useFavoritos();
 
   const productosFiltrados = PRODUCTOS.filter((producto) => {
     const coincideCategoria =
@@ -57,14 +47,6 @@ export default function Inicio() {
 
     return coincideCategoria && coincideBusqueda;
   });
-
-  const cambiarFavorito = (id: number) => {
-    setFavoritos((actuales) =>
-      actuales.includes(id)
-        ? actuales.filter((item) => item !== id)
-        : [...actuales, id],
-    );
-  };
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -174,7 +156,12 @@ export default function Inicio() {
               key={producto.id}
               producto={producto}
               esFavorito={favoritos.includes(producto.id)}
-              onPress={() => setSeleccionado(producto)}
+              onPress={() =>
+                router.push({
+                  pathname: "/producto/[id]",
+                  params: { id: String(producto.id) },
+                })
+              }
               onToggleFavorito={() => cambiarFavorito(producto.id)}
             />
           ))}
@@ -189,59 +176,6 @@ export default function Inicio() {
           </View>
         )}
       </ScrollView>
-
-      {/* DETALLE DEL PRODUCTO */}
-      <Modal
-        visible={seleccionado !== null}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSeleccionado(null)}
-      >
-        <View style={styles.modalFondo}>
-          <View style={styles.modalContenido}>
-            <Pressable
-              style={styles.modalCerrar}
-              onPress={() => setSeleccionado(null)}
-            >
-              <Ionicons name="close" size={24} color="#334155" />
-            </Pressable>
-
-            {seleccionado && (
-              <>
-                <View style={styles.modalImagen}>
-                  <Ionicons
-                    name={seleccionado.icono}
-                    size={70}
-                    color="#78A99E"
-                  />
-                </View>
-
-                <Text style={styles.modalTitulo}>{seleccionado.nombre}</Text>
-
-                <Text style={styles.modalPrecio}>
-                  {formatoPrecio(seleccionado.precio)}
-                </Text>
-
-                <Text style={styles.modalDato}>
-                  Categoría: {seleccionado.categoria}
-                </Text>
-
-                <Text style={styles.modalDato}>
-                  Estado: {seleccionado.estado}
-                </Text>
-
-                <Text style={styles.modalDato}>
-                  Vendedor: {seleccionado.vendedor}
-                </Text>
-
-                <Text style={styles.modalDescripcion}>
-                  {seleccionado.descripcion}
-                </Text>
-              </>
-            )}
-          </View>
-        </View>
-      </Modal>
     </SafeAreaView>
   );
 }
@@ -462,12 +396,17 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   modalImagen: {
-    height: 130,
+    width: "100%",
+    height: 180,
     backgroundColor: "#E8F3F0",
     borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
+    overflow: "hidden",
     marginBottom: 18,
+  },
+
+  imagenDetalle: {
+    width: "100%",
+    height: "100%",
   },
   modalTitulo: {
     fontSize: 22,
