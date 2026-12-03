@@ -11,13 +11,18 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import ProductoCard from "../../components/ProductoCard";
 import { useFavoritos } from "../../context/FavoritosContext";
-import { PRODUCTOS } from "../../data/productos";
+import { useProductos } from "../../context/ProductosContext";
 
 export default function Favoritos() {
   const { favoritos, cambiarFavorito, cargando } = useFavoritos();
 
-  const productosFavoritos = PRODUCTOS.filter((producto) =>
-    favoritos.includes(producto.id),
+  const {
+    productos,
+    cargando: cargandoProductos,
+  } = useProductos();
+
+  const productosFavoritos = productos.filter((producto) =>
+    favoritos.includes(producto.id)
   );
 
   return (
@@ -36,7 +41,7 @@ export default function Favoritos() {
           </View>
         </View>
 
-        {cargando ? (
+        {cargando || cargandoProductos ? (
           <ActivityIndicator
             size="large"
             color="#156B5A"

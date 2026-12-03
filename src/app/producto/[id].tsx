@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useFavoritos } from "../../context/FavoritosContext";
-import { PRODUCTOS } from "../../data/productos";
+import { useProductos } from "../../context/ProductosContext";
 
 export default function DetalleProducto() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -21,8 +21,15 @@ export default function DetalleProducto() {
 
   const [errorImagen, setErrorImagen] = useState(false);
 
+  const {
+    productos,
+    cargando: cargandoProductos,
+  } = useProductos();
+
   // Buscar el artículo por su identificador
-  const producto = PRODUCTOS.find((item) => String(item.id) === id);
+  const producto = productos.find(
+    (item) => String(item.id) === id
+  );
 
   function volver() {
     if (router.canGoBack()) {
@@ -30,6 +37,18 @@ export default function DetalleProducto() {
     } else {
       router.replace("/");
     }
+  }
+
+  if (cargandoProductos) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.noEncontrado}>
+          <Text style={styles.titulo}>
+            Cargando producto...
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
   }
 
   // Comprobar que el producto exista

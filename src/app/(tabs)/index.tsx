@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import ProductoCard from "../../components/ProductoCard";
 import { useFavoritos } from "../../context/FavoritosContext";
+import { useProductos } from "../../context/ProductosContext";
 
 import {
   Pressable,
@@ -16,7 +17,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import {
   CATEGORIAS,
   ICONOS_CATEGORIAS,
-  PRODUCTOS,
   type Categoria,
 } from "../../data/productos";
 
@@ -30,11 +30,12 @@ function normalizarTexto(texto: string): string {
 }
 
 export default function Inicio() {
+  const { productos } = useProductos();
   const [busqueda, setBusqueda] = useState("");
   const [categoria, setCategoria] = useState<Categoria>("Todos");
   const { favoritos, cambiarFavorito } = useFavoritos();
 
-  const productosFiltrados = PRODUCTOS.filter((producto) => {
+  const productosFiltrados = productos.filter((producto) => {
     const coincideCategoria =
       categoria === "Todos" || producto.categoria === categoria;
 
