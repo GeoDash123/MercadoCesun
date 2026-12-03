@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -16,7 +17,13 @@ type NuevoProducto = Omit<Producto, "id">;
 
 type ProductosContextType = {
   productos: Producto[];
+  publicados: Producto[];
   agregarProducto: (producto: NuevoProducto) => Promise<void>;
+  editarProducto: (
+    id: number,
+    datos: NuevoProducto
+  ) => Promise<void>;
+  eliminarProducto: (id: number) => Promise<void>;
   cargando: boolean;
 };
 
@@ -33,7 +40,10 @@ export function ProductosProvider({
   const [cargando, setCargando] = useState(true);
   const [errorCarga, setErrorCarga] = useState(false);
 
-  // Recuperar las publicaciones guardadas
+  const publicadosRef = useRef<Producto[]>([]);
+  const guardando = useRef(false);
+
+  // Recuperar publicaciones guardadas
   useEffect(() => {
     async function cargarProductos() {
       try {
@@ -46,6 +56,7 @@ export function ProductosProvider({
             throw new Error("Formato de productos incorrecto");
           }
 
+          publicadosRef.current = datos;
           setPublicados(datos);
         }
       } catch (error) {
@@ -59,45 +70,100 @@ export function ProductosProvider({
     cargarProductos();
   }, []);
 
-  // Agregar y guardar un producto
-  async function agregarProducto(datos: NuevoProducto) {
+  // Guardar cualquier modificación del catálogo local
+  async function actualizarPublicados(
+    transformar: (actuales: Producto[]) => Producto[]
+  ) {
     if (cargando || errorCarga) {
       throw new Error("El catálogo local no está disponible");
     }
 
-    const id = Math.max(
-      Date.now(),
-      ...[...publicados, ...PRODUCTOS].map(
-        (producto) => producto.id + 1
-      )
-    );
+    if (guardando.current) {
+      throw new Error("Existe una operación en proceso");
+    }
 
-    const nuevoProducto: Producto = {
-      ...datos,
-      id,
-    };
+    guardando.current = true;
 
-    const actualizados = [
-      nuevoProducto,
-      ...publicados,
-    ];
+    try {
+      const actualizados = transformar(publicadosRef.current);
 
-    await AsyncStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify(actualizados)
-    );
+      await AsyncStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify(actualizados)
+      );
 
-    setPublicados(actualizados);
+      publicadosRef.current = actualizados;
+      setPublicados(actualizados);
+    } finally {
+      guardando.current = false;
+    }
   }
 
-  // Combinar publicaciones nuevas con productos de prueba
+  // Agregar producto
+  async function agregarProducto(datos: NuevoProducto) {
+    await actualizarPublicados((actuales) => {
+      const id = Math.max(
+        Date.now(),
+        ...[...actuales, ...PRODUCTOS].map(
+          (producto) => producto.id + 1
+        )
+      );
+
+      const nuevo: Producto = {
+        ...datos,
+        id,
+      };
+
+      return [nuevo, ...actuales];
+    });
+  }
+
+  // Editar producto
+  async function editarProducto(
+    id: number,
+    datos: NuevoProducto
+  ) {
+    await actualizarPublicados((actuales) => {
+      if (!actuales.some((producto) => producto.id === id)) {
+        throw new Error("La publicación no existe");
+      }
+
+      return actuales.map((producto) =>
+        producto.id === id
+          ? {
+              ...producto,
+              ...datos,
+              id,
+              vendedor: producto.vendedor,
+            }
+          : producto
+      );
+    });
+  }
+
+  // Eliminar producto
+  async function eliminarProducto(id: number) {
+    await actualizarPublicados((actuales) => {
+      if (!actuales.some((producto) => producto.id === id)) {
+        throw new Error("La publicación no existe");
+      }
+
+      return actuales.filter(
+        (producto) => producto.id !== id
+      );
+    });
+  }
+
   const productos = [...publicados, ...PRODUCTOS];
 
   return (
     <ProductosContext.Provider
       value={{
         productos,
+        publicados,
         agregarProducto,
+        editarProducto,
+        eliminarProducto,
         cargando,
       }}
     >

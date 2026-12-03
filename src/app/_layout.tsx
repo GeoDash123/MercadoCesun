@@ -10,6 +10,7 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="producto/[id]" />
+          <Stack.Screen name="editar/[id]" />
         </Stack>
       </FavoritosProvider>
     </ProductosProvider>
